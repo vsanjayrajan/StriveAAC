@@ -43,6 +43,9 @@
   #tabs{display:flex;gap:6px;padding:8px 10px;background:#fff;overflow-x:auto;border-bottom:1px solid #ddd;}
   #tabs button{flex-shrink:0;padding:9px 16px;border-radius:20px;border:2px solid #ccc;background:#fafafa;font-size:15px;font-weight:600;cursor:pointer;color:#333;}
   #tabs button.active{background:#2E3B55;color:#fff;border-color:#2E3B55;}
+  #tabs button.addTabBtn{background:#fff;border:2px dashed #999;color:#2E3B55;}
+  #tabs button.removeTab{border-color:#C62828;color:#C62828;}
+  #tabs button.removeTab::after{content:" \2715";font-weight:900;}
 
   #gridWrap{flex:1;overflow-y:auto;padding:10px;}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;}
@@ -58,7 +61,7 @@
 
   #modalOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;z-index:50;}
   #modalOverlay.show{display:flex;}
-  #modalBox{background:#fff;border-radius:14px;padding:20px;width:min(90vw,380px);max-height:85vh;overflow-y:auto;}
+  #modalBox{background:#fff;border-radius:14px;padding:20px;width:min(92vw,460px);max-height:90vh;overflow-y:auto;}
   #modalBox h3{margin-top:0;}
   #modalBox label{display:block;margin:10px 0 4px;font-size:14px;font-weight:600;}
   #modalBox input, #modalBox select{width:100%;padding:9px;font-size:16px;border-radius:8px;border:1px solid #ccc;}
@@ -108,7 +111,7 @@
 <script>
 (function(){
 
-const CORE_TABS = {
+const BASE_TABS = {
   "Core": [
     ["I","\u{1F9D1}",'pronoun'], ["you","\u{1FAF5}",'pronoun'], ["want","\u{1F64B}",'verb'], ["like","\u{1F44D}",'verb'],
     ["more","\u{2795}",'verb'], ["go","\u{1F6B6}",'verb'], ["stop","\u{270B}",'negation'], ["all done","\u{2705}",'negation'],
@@ -156,6 +159,67 @@ const CORE_TABS = {
   ],
   "Custom": []
 };
+
+// ---------- Added vocabulary (basic words) ----------
+const EXTRA_WORDS = {"Core": [["#More core words", "", "heading"], ["he", "👨", "pronoun"], ["she", "👩", "pronoun"], ["it", "📦", "pronoun"], ["we", "👫", "pronoun"], ["they", "👥", "pronoun"], ["me", "🙋", "pronoun"], ["my", "🤚", "pronoun"], ["your", "👉", "pronoun"], ["this", "👇", "pronoun"], ["that", "👉", "pronoun"], ["do", "🛠️", "verb"], ["make", "🔨", "verb"], ["get", "🤲", "verb"], ["put", "⤵️", "verb"], ["have", "🎒", "verb"], ["see", "👁️", "verb"], ["can", "💪", "verb"], ["need", "❗", "verb"], ["know", "🧠", "verb"], ["think", "💭", "verb"], ["feel", "💓", "verb"], ["say", "🗣️", "verb"], ["tell", "💬", "verb"], ["turn", "🔄", "verb"], ["take", "🤏", "verb"], ["start", "▶️", "verb"], ["finish", "data:image/png;base64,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", "verb"], ["not", "🚫", "negation"], ["don't", "🙅", "negation"], ["can't", "🙅‍♂️", "negation"], ["again", "🔁", "descriptor"], ["different", "🔀", "descriptor"], ["same", "🟰", "descriptor"], ["maybe", "🤔", "descriptor"], ["#Books", "", "heading"], ["book", "📚", "noun"], ["story", "📖", "noun"], ["page", "📄", "noun"], ["cover", "📕", "noun"], ["title", "🔤", "noun"], ["author", "✍️", "noun"], ["picture", "🖼️", "noun"], ["character", "🧑", "noun"], ["read", "📖", "verb"], ["turn the page", "📄", "verb"], ["the end", "🔚", "social"], ["#Draw & Write", "", "heading"], ["draw", "🖍️", "verb"], ["write", "✏️", "verb"], ["colour", "🎨", "verb"], ["paint", "🖌️", "verb"], ["trace", "✍️", "verb"], ["copy", "📋", "verb"], ["pencil", "✏️", "noun"], ["pen", "🖊️", "noun"], ["crayon", "🖍️", "noun"], ["marker", "🖊️", "noun"], ["rubber", "🧽", "noun"], ["ruler", "📏", "noun"], ["paper", "📄", "noun"], ["letter", "✉️", "noun"], ["word", "🔤", "noun"], ["sentence", "💬", "noun"], ["#Colours", "", "heading"], ["red", "🔴", "descriptor"], ["blue", "🔵", "descriptor"], ["green", "🟢", "descriptor"], ["yellow", "🟡", "descriptor"], ["orange", "🟠", "descriptor"], ["purple", "🟣", "descriptor"], ["pink", "🌸", "descriptor"], ["black", "⚫", "descriptor"], ["white", "⚪", "descriptor"], ["brown", "🟤", "descriptor"], ["grey", "🌫️", "descriptor"], ["gold", "🥇", "descriptor"], ["silver", "🥈", "descriptor"], ["#Shapes", "", "heading"], ["circle", "⭕", "noun"], ["square", "🟦", "noun"], ["triangle", "🔺", "noun"], ["rectangle", "▬", "noun"], ["oval", "🥚", "noun"], ["star", "⭐", "noun"], ["heart", "❤️", "noun"], ["diamond", "🔷", "noun"], ["cross", "✖️", "noun"], ["crescent", "🌙", "noun"], ["hexagon", "⬡", "noun"], ["cube", "🧊", "noun"], ["#Veggies", "", "heading"], ["carrot", "🥕", "noun"], ["broccoli", "🥦", "noun"], ["tomato", "🍅", "noun"], ["potato", "🥔", "noun"], ["corn", "🌽", "noun"], ["peas", "🟢", "noun"], ["beans", "🫘", "noun"], ["cucumber", "🥒", "noun"], ["lettuce", "🥬", "noun"], ["capsicum", "🫑", "noun"], ["onion", "🧅", "noun"], ["garlic", "🧄", "noun"], ["mushroom", "🍄", "noun"], ["pumpkin", "🎃", "noun"], ["sweet potato", "🍠", "noun"], ["salad", "🥗", "noun"], ["#Fruits", "", "heading"], ["apple", "🍎", "noun"], ["banana", "🍌", "noun"], ["orange", "🍊", "noun"], ["grapes", "🍇", "noun"], ["strawberry", "🍓", "noun"], ["watermelon", "🍉", "noun"], ["pear", "🍐", "noun"], ["peach", "🍑", "noun"], ["cherries", "🍒", "noun"], ["mango", "🥭", "noun"], ["pineapple", "🍍", "noun"], ["lemon", "🍋", "noun"], ["kiwi fruit", "🥝", "noun"], ["coconut", "🥥", "noun"], ["blueberries", "🫐", "noun"], ["melon", "🍈", "noun"], ["avocado", "🥑", "noun"], ["#Foods", "", "heading"], ["bread", "🍞", "noun"], ["toast", "🍞", "noun"], ["cereal", "🥣", "noun"], ["rice", "🍚", "noun"], ["pasta", "🍝", "noun"], ["noodles", "🍜", "noun"], ["sandwich", "🥪", "noun"], ["soup", "🍲", "noun"], ["curry", "🍛", "noun"], ["egg", "🥚", "noun"], ["cheese", "🧀", "noun"], ["butter", "🧈", "noun"], ["yoghurt", "🥛", "noun"], ["pizza", "🍕", "noun"], ["burger", "🍔", "noun"], ["hot dog", "🌭", "noun"], ["chicken", "🍗", "noun"], ["meat", "🥩", "noun"], ["pie", "🥧", "noun"], ["chips", "🍟", "noun"], ["pancake", "🥞", "noun"], ["biscuit", "🍪", "noun"], ["cake", "🎂", "noun"], ["muffin", "🧁", "noun"], ["doughnut", "🍩", "noun"], ["ice cream", "🍦", "noun"], ["chocolate", "🍫", "noun"], ["lolly", "🍬", "noun"], ["popcorn", "🍿", "noun"], ["honey", "🍯", "noun"], ["sauce", "🥫", "noun"], ["#Drinks", "", "heading"], ["water", "💧", "noun"], ["milk", "🥛", "noun"], ["juice", "🧃", "noun"], ["tea", "🍵", "noun"], ["coffee", "☕", "noun"], ["hot chocolate", "☕", "noun"], ["smoothie", "🥤", "noun"], ["soft drink", "🥤", "noun"], ["drink bottle", "🍼", "noun"], ["ice", "🧊", "noun"], ["#Vehicles", "", "heading"], ["car", "🚗", "noun"], ["bus", "🚌", "noun"], ["train", "🚂", "noun"], ["tram", "🚊", "noun"], ["truck", "🚚", "noun"], ["van", "🚐", "noun"], ["ute", "🛻", "noun"], ["taxi", "🚕", "noun"], ["bike", "🚲", "noun"], ["motorbike", "🏍️", "noun"], ["scooter", "🛴", "noun"], ["skateboard", "🛹", "noun"], ["plane", "✈️", "noun"], ["helicopter", "🚁", "noun"], ["rocket", "🚀", "noun"], ["boat", "⛵", "noun"], ["ship", "🚢", "noun"], ["tractor", "🚜", "noun"], ["digger", "🏗️", "noun"], ["ambulance", "🚑", "noun"], ["fire truck", "🚒", "noun"], ["police car", "🚓", "noun"], ["#Story starters", "", "heading"], ["once upon a time", "📖", "misc"], ["one day", "📅", "misc"], ["long ago", "⏳", "misc"], ["in a forest", "🌳", "misc"], ["in a castle", "🏰", "misc"], ["there was a", "👀", "misc"], ["first", "🥇", "misc"], ["then", "🔜", "misc"], ["next", "⏭️", "misc"], ["after that", "⏭️", "misc"], ["suddenly", "⚡", "misc"], ["but", "⚠️", "misc"], ["so", "➡️", "misc"], ["finally", "🏁", "misc"], ["the end", "🔚", "misc"], ["I saw a", "👁️", "misc"], ["I went to", "🚶", "misc"], ["I can see", "👀", "misc"], ["I like to", "👍", "misc"], ["my favourite is", "⭐", "misc"], ["#Numbers", "", "heading"], ["zero", "0️⃣", "descriptor"], ["one", "1️⃣", "descriptor"], ["two", "2️⃣", "descriptor"], ["three", "3️⃣", "descriptor"], ["four", "4️⃣", "descriptor"], ["five", "5️⃣", "descriptor"], ["six", "6️⃣", "descriptor"], ["seven", "7️⃣", "descriptor"], ["eight", "8️⃣", "descriptor"], ["nine", "9️⃣", "descriptor"], ["ten", "🔟", "descriptor"], ["eleven", "11", "descriptor"], ["twelve", "12", "descriptor"], ["thirteen", "13", "descriptor"], ["fourteen", "14", "descriptor"], ["fifteen", "15", "descriptor"], ["sixteen", "16", "descriptor"], ["seventeen", "17", "descriptor"], ["eighteen", "18", "descriptor"], ["nineteen", "19", "descriptor"], ["twenty", "20", "descriptor"], ["thirty", "30", "descriptor"], ["fifty", "50", "descriptor"], ["one hundred", "100", "descriptor"], ["#Alphabet", "", "heading"], ["A", "a", "letter"], ["B", "b", "letter"], ["C", "c", "letter"], ["D", "d", "letter"], ["E", "e", "letter"], ["F", "f", "letter"], ["G", "g", "letter"], ["H", "h", "letter"], ["I", "i", "letter"], ["J", "j", "letter"], ["K", "k", "letter"], ["L", "l", "letter"], ["M", "m", "letter"], ["N", "n", "letter"], ["O", "o", "letter"], ["P", "p", "letter"], ["Q", "q", "letter"], ["R", "r", "letter"], ["S", "s", "letter"], ["T", "t", "letter"], ["U", "u", "letter"], ["V", "v", "letter"], ["W", "w", "letter"], ["X", "x", "letter"], ["Y", "y", "letter"], ["Z", "z", "letter"], ["#Operators & symbols", "", "heading"], ["plus", "+", "misc"], ["minus", "−", "misc"], ["times", "×", "misc"], ["divided by", "÷", "misc"], ["equals", "=", "misc"], ["less than", "<", "misc"], ["greater than", ">", "misc"], ["percent", "%", "misc"], ["brackets", "( )", "misc"], ["dot", ".", "misc"], ["comma", ",", "misc"], ["question mark", "?", "misc"], ["exclamation mark", "!", "misc"], ["colon", ":", "misc"], ["semicolon", ";", "misc"], ["apostrophe", "'", "misc"], ["quote marks", "\"", "misc"], ["slash", "/", "misc"], ["dash", "-", "misc"], ["at", "@", "misc"], ["hashtag", "#", "misc"], ["and sign", "&", "misc"], ["dollar", "$", "misc"], ["star symbol", "*", "misc"]], "Feelings": [["bored", "😑", "descriptor"], ["worried", "😟", "descriptor"], ["proud", "😊", "descriptor"], ["silly", "🤪", "descriptor"], ["confused", "😕", "descriptor"], ["surprised", "😮", "descriptor"], ["lonely", "😞", "descriptor"], ["nervous", "😬", "descriptor"], ["okay", "👌", "descriptor"], ["not okay", "🙁", "descriptor"], ["love", "❤️", "verb"]], "Food & Drink": [["breakfast", "🥞", "noun"], ["dinner", "🍛", "noun"], ["apple", "🍎", "noun"], ["banana", "🍌", "noun"], ["orange", "🍊", "noun"], ["grapes", "🍇", "noun"], ["strawberry", "🍓", "noun"], ["watermelon", "🍉", "noun"], ["carrot", "🥕", "noun"], ["vegetables", "🥦", "noun"], ["bread", "🍞", "noun"], ["rice", "🍚", "noun"], ["pasta", "🍝", "noun"], ["noodles", "🍜", "noun"], ["sandwich", "🥪", "noun"], ["soup", "🍲", "noun"], ["egg", "🥚", "noun"], ["cheese", "🧀", "noun"], ["pizza", "🍕", "noun"], ["chips", "🍟", "noun"], ["biscuit", "🍪", "noun"], ["cake", "🎂", "noun"], ["ice cream", "🍦", "noun"], ["chocolate", "🍫", "noun"], ["juice", "🧃", "noun"], ["cup", "🥤", "noun"], ["bowl", "🥣", "noun"], ["plate", "🍽️", "noun"], ["spoon", "🥄", "noun"], ["fork", "🍴", "noun"]], "Actions": [["run", "🏃", "verb"], ["walk", "🚶", "verb"], ["jump", "🤸", "verb"], ["climb", "🧗", "verb"], ["swim", "🏊", "verb"], ["ride", "🚲", "verb"], ["dance", "💃", "verb"], ["sing", "🎤", "verb"], ["clap", "👏", "verb"], ["hug", "🤗", "verb"], ["share", "🤝", "verb"], ["push", "➡️", "verb"], ["pull", "⬅️", "verb"], ["throw", "🤾", "verb"], ["catch", "🥎", "verb"], ["kick", "⚽", "verb"], ["draw", "🖍️", "verb"], ["paint", "🎨", "verb"], ["cut", "✂️", "verb"], ["build", "🧱", "verb"], ["find", "🔎", "verb"], ["hold", "✊", "verb"], ["fix", "🔧", "verb"], ["choose", "👆", "verb"], ["show", "👉", "verb"], ["try", "💪", "verb"], ["ask", "❓", "verb"], ["talk", "🗣️", "verb"], ["sleep", "😴", "verb"], ["wake up", "⏰", "verb"], ["brush teeth", "🪥", "verb"], ["wash hands", "🧼", "verb"], ["clean up", "🧹", "verb"]], "People & Places": [["baby", "👶", "noun"], ["boy", "👦", "noun"], ["girl", "👧", "noun"], ["man", "👨", "noun"], ["woman", "👩", "noun"], ["brother", "👦", "noun"], ["sister", "👧", "noun"], ["grandma", "👵", "noun"], ["grandpa", "👴", "noun"], ["family", "👪", "noun"], ["doctor", "🧑‍⚕️", "noun"], ["toilet", "🚽", "noun"], ["kitchen", "🍳", "noun"], ["bedroom", "🛏️", "noun"], ["garden", "🌻", "noun"], ["park", "🌳", "noun"], ["shop", "🏪", "noun"], ["library", "📚", "noun"], ["beach", "🏖️", "noun"], ["hospital", "🏥", "noun"]], "Descriptors": [["new", "✨", "descriptor"], ["old", "🏚️", "descriptor"], ["clean", "🧼", "descriptor"], ["dirty", "🟫", "descriptor"], ["wet", "💦", "descriptor"], ["dry", "🏜️", "descriptor"], ["heavy", "🏋️", "descriptor"], ["light", "🪶", "descriptor"], ["soft", "🧸", "descriptor"], ["hard", "🪨", "descriptor"], ["long", "📏", "descriptor"], ["short", "🤏", "descriptor"], ["tall", "🦒", "descriptor"], ["round", "⚪", "descriptor"], ["nice", "😊", "descriptor"], ["yummy", "😋", "descriptor"], ["yucky", "🤢", "descriptor"], ["funny", "😂", "descriptor"], ["pretty", "🌸", "descriptor"], ["special", "⭐", "descriptor"]], "Prepositions": [["under", "⤵️", "preposition"], ["over", "⤴️", "preposition"], ["behind", "⏪", "preposition"], ["next to", "↔️", "preposition"], ["with", "🤝", "preposition"], ["to", "➡️", "preposition"], ["from", "⬅️", "preposition"], ["before", "⏮️", "preposition"], ["after", "⏭️", "preposition"], ["away", "🚪", "preposition"], ["back", "🔙", "preposition"], ["around", "🔄", "preposition"], ["and", "➕", "misc"]]};
+const EXTRA_TABS = {"Questions": [["what", "❓", "preposition"], ["where", "🗺️", "preposition"], ["who", "🧑", "preposition"], ["when", "🕒", "preposition"], ["why", "🤔", "preposition"], ["how", "❔", "preposition"], ["which", "🔍", "preposition"], ["how many", "🔢", "preposition"], ["what's that", "👉", "preposition"]], "Social": [["hello", "👋", "social"], ["goodbye", "👋", "social"], ["good morning", "🌅", "social"], ["good night", "🌙", "social"], ["sorry", "😔", "social"], ["excuse me", "🙋", "social"], ["my turn", "🙋", "social"], ["your turn", "👉", "social"], ["you're welcome", "🤝", "social"], ["I love you", "❤️", "social"], ["I don't know", "🤷", "negation"], ["wait please", "⏳", "social"], ["I need a break", "⏸️", "social"], ["good job", "🌟", "social"], ["happy birthday", "🎂", "social"]], "Body": [["head", "👤", "noun"], ["face", "🙂", "noun"], ["hair", "💇", "noun"], ["eyes", "👀", "noun"], ["ears", "👂", "noun"], ["nose", "👃", "noun"], ["mouth", "👄", "noun"], ["teeth", "🦷", "noun"], ["tongue", "👅", "noun"], ["arm", "💪", "noun"], ["hand", "✋", "noun"], ["fingers", "☝️", "noun"], ["tummy", "⭕", "noun"], ["back", "🔙", "noun"], ["leg", "🦵", "noun"], ["foot", "🦶", "noun"]], "Clothes": [["shirt", "👕", "noun"], ["pants", "👖", "noun"], ["shorts", "🩳", "noun"], ["dress", "👗", "noun"], ["jumper", "🧶", "noun"], ["jacket", "🧥", "noun"], ["hat", "🧢", "noun"], ["shoes", "👟", "noun"], ["socks", "🧦", "noun"], ["gloves", "🧤", "noun"], ["scarf", "🧣", "noun"], ["glasses", "👓", "noun"], ["undies", "🩲", "noun"], ["pyjamas", "🛌", "noun"]], "School": [["book", "📚", "noun"], ["pencil", "✏️", "noun"], ["pen", "🖊️", "noun"], ["paper", "📄", "noun"], ["scissors", "✂️", "noun"], ["glue", "🧴", "noun"], ["crayons", "🖍️", "noun"], ["art", "🎨", "noun"], ["desk", "🪑", "noun"], ["chair", "🪑", "noun"], ["mat", "🟦", "noun"], ["iPad", "📱", "noun"], ["computer", "💻", "noun"], ["board", "📋", "noun"], ["timer", "⏲️", "noun"], ["bell", "🔔", "noun"], ["work", "💼", "noun"], ["story", "📖", "noun"], ["music", "🎵", "noun"], ["bag", "🎒", "noun"], ["lunchbox", "🍱", "noun"], ["water bottle", "🥤", "noun"]], "Toys & Play": [["ball", "⚽", "noun"], ["doll", "🪆", "noun"], ["teddy", "🧸", "noun"], ["blocks", "🧱", "noun"], ["puzzle", "🧩", "noun"], ["bubbles", "🫧", "noun"], ["drum", "🥁", "noun"], ["balloon", "🎈", "noun"], ["game", "🎮", "noun"], ["TV", "📺", "noun"], ["movie", "🎬", "noun"], ["slide", "🛝", "noun"], ["swing", "↔️", "noun"], ["sand", "🏖️", "noun"], ["song", "🎶", "noun"], ["party", "🎉", "noun"], ["present", "🎁", "noun"], ["car", "🚗", "noun"], ["bus", "🚌", "noun"], ["train", "🚂", "noun"], ["truck", "🚚", "noun"], ["plane", "✈️", "noun"], ["boat", "⛵", "noun"], ["bike", "🚲", "noun"]], "Time & Weather": [["today", "📅", "descriptor"], ["tomorrow", "➡️", "descriptor"], ["yesterday", "⬅️", "descriptor"], ["now", "⏰", "descriptor"], ["later", "🕒", "descriptor"], ["first", "☝️", "descriptor"], ["next", "⏭️", "descriptor"], ["then", "🔜", "descriptor"], ["morning", "🌅", "descriptor"], ["afternoon", "☀️", "descriptor"], ["night", "🌙", "descriptor"], ["birthday", "🎂", "noun"], ["Monday", "📅", "noun"], ["Tuesday", "📅", "noun"], ["Wednesday", "📅", "noun"], ["Thursday", "📅", "noun"], ["Friday", "📅", "noun"], ["weekend", "🎉", "noun"], ["sunny", "☀️", "descriptor"], ["rainy", "🌧️", "descriptor"], ["cloudy", "☁️", "descriptor"], ["windy", "💨", "descriptor"]]};
+function buildTabs(base){
+  const addTo = (list, words)=>{
+    const keyOf = w=> w[0].toLowerCase() + (w[2]==='letter' ? '|letter' : '');
+    const seen = new Set(list.filter(w=>w[0][0] !== '#').map(keyOf));
+    words.forEach(w=>{
+      if(w[0][0] === '#'){ list.push(w); return; }
+      const k = keyOf(w);
+      if(!seen.has(k)){ seen.add(k); list.push(w); }
+    });
+  };
+  const out = {};
+  Object.keys(base).forEach(t=>{
+    if(t === 'Custom') return;
+    out[t] = base[t].slice();
+    if(t === 'Core') out[t].unshift(['#Core words','','heading']);
+    if(t === 'Core'){
+      out[t].push(['#Routine words','','heading'],
+        ['first','\u261D\uFE0F','descriptor'],
+        ['then','\u{1F51C}','descriptor'],
+        ['later','\u{1F552}','descriptor'],
+        ['swings','\u{1F6DD}','noun'],
+        ['mat time','\u{1F9D8}','noun'],
+        ['grasshoppers','\u{1F3C3}\u{1F6A7}','noun'],
+        ['ready set go','\u{1F6A6}','social'],
+        ['all done','\u{1F44B}\u{1F44D}','social']);
+    }
+    if(EXTRA_WORDS[t]) addTo(out[t], EXTRA_WORDS[t]);
+  });
+  Object.keys(EXTRA_TABS).forEach(t=>{ out[t] = []; addTo(out[t], EXTRA_TABS[t]); });
+  const takeSection = (list, name)=>{
+    const i = list.findIndex(w=>w[0] === '#'+name);
+    if(i < 0) return [];
+    let j = i+1;
+    while(j < list.length && list[j][0][0] !== '#') j++;
+    return list.splice(i, j-i).slice(1);
+  };
+  const numWords = takeSection(out['Core'], 'Numbers');
+  const letters  = takeSection(out['Core'], 'Alphabet');
+  const symbols  = takeSection(out['Core'], 'Operators & symbols');
+  const digits = [];
+  for(let i=0;i<10;i++) digits.push([String(i), i + '\uFE0F\u20E3', 'letter']);
+  const keyboard = [
+    ['#Letters','','heading'], ...letters,
+    ['#Numbers','','heading'], ...digits,
+    ['#Space bar','','heading'], ['space','\u2423','space'],
+    ['#Special characters','','heading'], ...symbols,
+    ['#Number words','','heading'], ...numWords
+  ];
+  const rebuilt = {};
+  Object.keys(out).forEach(t=>{
+    rebuilt[t] = out[t];
+    if(t === 'Core') rebuilt['Keyboard'] = keyboard;
+  });
+  rebuilt['Custom'] = base['Custom'] || [];
+  return rebuilt;
+}
+const CORE_TABS = buildTabs(BASE_TABS);
 const POS_COLOR = {
   pronoun:'var(--pronoun)', verb:'var(--verb)', descriptor:'var(--descriptor)',
   noun:'var(--noun)', preposition:'var(--preposition)', social:'var(--social)', negation:'var(--negation)'
@@ -319,40 +383,171 @@ function openBackupModal(){
   };
 }
 
+let _voices = [];
+function loadVoices(){ try{ _voices = window.speechSynthesis.getVoices() || []; }catch(e){} }
+if('speechSynthesis' in window){
+  loadVoices();
+  try{ window.speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
+}
+// Prefer an English voice that is installed on the device (works offline); never force an online-only voice
+function pickVoice(){
+  if(!_voices.length) loadVoices();
+  const en = _voices.filter(v=> /^en/i.test(v.lang) && v.localService !== false);
+  return en.find(v=>/^en[-_]AU/i.test(v.lang)) || en.find(v=>/^en[-_]GB/i.test(v.lang)) || en.find(v=>v.default) || en[0] || null;
+}
+let _utterance = null;     // keep a reference so the browser does not discard it mid-speech
+let _speakToken = 0;
+let _warned = false;
 function speak(text){
-  try{
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.9;
-    window.speechSynthesis.speak(u);
-  }catch(e){ console.error('Speech error', e); }
+  if(!text || !String(text).trim()) return;
+  if(!('speechSynthesis' in window)){
+    if(!_warned){ _warned = true; alert('Speech is not available in this browser. Try Chrome or Safari.'); }
+    return;
+  }
+  const ss = window.speechSynthesis;
+  const token = ++_speakToken;
+  const attempt = (useVoice)=>{
+    if(token !== _speakToken) return;   // a newer request replaced this one
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      const v = useVoice ? pickVoice() : null;
+      if(v){ u.voice = v; u.lang = v.lang; }
+      u.rate = 0.9;
+      let started = false;
+      u.onstart = ()=>{ started = true; };
+      u.onerror = e=>{
+        if(token !== _speakToken) return;
+        const err = e && e.error;
+        if(err === 'interrupted' || err === 'canceled') return;
+        if(useVoice){ try{ ss.cancel(); }catch(x){} setTimeout(()=>attempt(false), 100); }
+      };
+      _utterance = u;
+      ss.speak(u);
+      if(ss.paused) ss.resume();
+      // If nothing starts within 1.5s, try once more with the device default voice, then explain
+      setTimeout(()=>{
+        if(token !== _speakToken || started) return;
+        if(useVoice){ try{ ss.cancel(); }catch(x){} setTimeout(()=>attempt(false), 100); }
+        else if(!_warned){
+          _warned = true;
+          alert('Speech did not start. Please turn the media volume up and check that a text-to-speech voice is installed on this device.');
+        }
+      }, 1500);
+    }catch(e){ console.error('Speech error', e); }
+  };
+  const busy = ss.speaking || ss.pending;
+  if(busy){
+    try{ ss.cancel(); }catch(e){}
+    setTimeout(()=>attempt(true), 150);   // Android Chrome can stay silent if speak() runs straight after cancel()
+  } else {
+    attempt(true);
+  }
 }
 
+function customTabNames(){
+  return Array.isArray(customWords.__tabs) ? customWords.__tabs : [];
+}
+function allTabNames(){
+  return Object.keys(CORE_TABS).concat(customTabNames());
+}
 function renderTabs(){
   const tabsEl = el('tabs');
   tabsEl.innerHTML = '';
-  Object.keys(CORE_TABS).forEach(tab=>{
+  if(!allTabNames().includes(currentTab)) currentTab = 'Core';
+  allTabNames().forEach(tab=>{
+    const isCustomTab = customTabNames().includes(tab);
     const b = document.createElement('button');
     b.textContent = tab;
     if(tab===currentTab) b.classList.add('active');
-    b.onclick = ()=>{ currentTab = tab; saveLastView(); renderTabs(); renderGrid(); };
+    if(removeMode && isCustomTab) b.classList.add('removeTab');
+    b.onclick = ()=>{
+      if(removeMode && isCustomTab){ deleteCustomTab(tab); return; }
+      currentTab = tab; saveLastView(); renderTabs(); renderGrid();
+    };
     tabsEl.appendChild(b);
   });
+  const add = document.createElement('button');
+  add.textContent = '+ Tab';
+  add.className = 'addTabBtn';
+  add.onclick = openNewTabModal;
+  tabsEl.appendChild(add);
+}
+
+function openNewTabModal(){
+  if(!currentStudent){ alert('Add a student first (+ Student).'); return; }
+  const box = el('modalBox');
+  box.innerHTML = `
+    <h3>Add a new tab</h3>
+    <label>Tab name</label>
+    <input id="newTabName" type="text" placeholder="e.g. Toys, School, Colours" maxlength="24">
+    <div class="modalBtns">
+      <button class="btnSecondary" id="cancelTab">Cancel</button>
+      <button class="btnPrimary" id="confirmTab">Add tab</button>
+    </div>
+  `;
+  el('modalOverlay').classList.add('show');
+  el('cancelTab').onclick = closeModal;
+  const confirm = ()=>{
+    const name = el('newTabName').value.trim();
+    if(!name || name === '__tabs') return;
+    const exists = allTabNames().some(t=>t.toLowerCase()===name.toLowerCase());
+    if(exists){ alert('A tab called "'+name+'" already exists.'); return; }
+    if(!Array.isArray(customWords.__tabs)) customWords.__tabs = [];
+    customWords.__tabs.push(name);
+    customWords[name] = customWords[name] || [];
+    saveCustomWords(currentStudent, customWords);
+    currentTab = name;
+    saveLastView();
+    closeModal();
+    renderTabs();
+    renderGrid();
+  };
+  el('confirmTab').onclick = confirm;
+  el('newTabName').addEventListener('keydown', e=>{ if(e.key==='Enter') confirm(); });
+  setTimeout(()=>el('newTabName').focus(), 50);
+}
+
+function deleteCustomTab(name){
+  const n = (customWords[name]||[]).length;
+  if(!confirm('Delete the tab "'+name+'"'+(n?' and its '+n+' word(s)':'')+'?')) return;
+  customWords.__tabs = customTabNames().filter(t=>t!==name);
+  delete customWords[name];
+  saveCustomWords(currentStudent, customWords);
+  if(currentTab===name) currentTab = 'Core';
+  saveLastView();
+  renderTabs();
+  renderGrid();
 }
 
 function renderGrid(){
   const grid = el('grid');
   grid.innerHTML = '';
-  const builtIn = CORE_TABS[currentTab] || [];
+  let builtIn = CORE_TABS[currentTab] || [];
+  if(currentTab === 'Keyboard'){
+    renderKeyboard(grid);
+    const nw = builtIn.findIndex(w=>w[0] === '#Number words');
+    builtIn = nw >= 0 ? builtIn.slice(nw) : [];
+  }
   const custom = (customWords[currentTab] || []);
   const words = builtIn.concat(custom.map(w=>[...w, true]));
 
   words.forEach((w)=>{
     const [label, emoji, pos, isCustom] = w;
+    if(label && label[0] === '#' && pos === 'heading'){
+      const h = document.createElement('div');
+      h.textContent = label.slice(1);
+      h.style.cssText = 'grid-column:1/-1;background:#2E3B55;color:#fff;font-weight:800;font-size:16px;padding:8px 12px;border-radius:10px;margin-top:6px;';
+      grid.appendChild(h);
+      return;
+    }
     const tile = document.createElement('div');
     tile.className = 'tile' + (removeMode && isCustom ? ' removeMode' : '');
     tile.style.background = POS_COLOR[pos] || 'var(--misc)';
-    tile.innerHTML = `<div class="emoji">${emoji}</div><div class="label">${label}</div>`;
+    if(pos === 'space'){ tile.style.gridColumn = '1/-1'; tile.style.minHeight = '64px'; }
+    const iconHtml = (typeof emoji === 'string' && emoji.indexOf('data:image') === 0)
+      ? `<img src="${emoji}" alt="" style="width:46px;height:46px;object-fit:contain;display:block;margin:-6px auto -6px;">`
+      : emoji;
+    tile.innerHTML = `<div class="emoji">${iconHtml}</div><div class="label">${label}</div>`;
     tile.onclick = ()=>{
       if(removeMode && isCustom){
         customWords[currentTab] = customWords[currentTab].filter(cw=>cw[0]!==label);
@@ -360,8 +555,9 @@ function renderGrid(){
         renderGrid();
         return;
       }
+      if(pos === 'space'){ sentence.push(SPACE_TOKEN); renderSentence(); return; }
       speak(label);
-      sentence.push(label);
+      sentence.push(pos === 'letter' ? label + LETTER_MARK : label);
       renderSentence();
     };
     grid.appendChild(tile);
@@ -378,6 +574,69 @@ function renderGrid(){
   }
 }
 
+
+// ---------- On-screen computer keyboard (Keyboard tab) ----------
+const KB_SYMBOLS = [
+  [['+','plus'],['\u2212','minus'],['\u00D7','times'],['\u00F7','divided by'],['=','equals'],['<','less than'],['>','greater than'],['%','percent'],['(','open bracket'],[')','close bracket']],
+  [['.','dot'],[',','comma'],['?','question mark'],['!','exclamation mark'],[':','colon'],[';','semicolon'],["'",'apostrophe'],['"','quote marks'],['/','slash'],['-','dash']],
+  [['@','at'],['#','hashtag'],['&','and sign'],['$','dollar'],['*','star symbol']]
+];
+function renderKeyboard(grid){
+  if(!document.getElementById('kbStyle')){
+    const st = document.createElement('style');
+    st.id = 'kbStyle';
+    st.textContent = '.kbWrap{grid-column:1/-1;background:#d5d9e0;border-radius:14px;padding:8px 6px;display:flex;flex-direction:column;gap:6px;user-select:none;-webkit-user-select:none}'
+      + '.kbRow{display:flex;gap:4px;justify-content:center}'
+      + '.kbKey{flex:1 1 0;min-width:0;height:46px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;box-shadow:0 2px 0 #9aa1ad;font-size:19px;font-weight:700;color:#222;cursor:pointer;touch-action:manipulation}'
+      + '.kbKey:active{transform:translateY(2px);box-shadow:none;background:#e6e9ee}'
+      + '.kbKey.num{background:#e8f0fe}.kbKey.sym{background:#fdf3e1}.kbKey.fn{background:#f8d7da;flex:1.6 1 0}'
+      + '.kbKey.space{flex:1 1 auto;background:#fff;font-size:15px;color:#555}'
+      + '.kbLabel{grid-column:1/-1;font-size:12px;font-weight:700;color:#555;margin:2px 4px 0}';
+    document.head.appendChild(st);
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'kbWrap';
+  const addRow = (keys, indent)=>{
+    const row = document.createElement('div');
+    row.className = 'kbRow';
+    if(indent){ row.style.paddingLeft = indent + '%'; row.style.paddingRight = indent + '%'; }
+    keys.forEach(k=> row.appendChild(k));
+    wrap.appendChild(row);
+  };
+  const mk = (text, cls, handler)=>{
+    const d = document.createElement('div');
+    d.className = 'kbKey ' + (cls || '');
+    d.textContent = text;
+    d.onclick = handler;
+    return d;
+  };
+  const typeChar = ch => ()=>{ speak(ch); sentence.push(ch + LETTER_MARK); renderSentence(); };
+  const typeSym = word => ()=>{ speak(word); sentence.push(word); renderSentence(); };
+  addRow('1234567890'.split('').map(c=> mk(c,'num',typeChar(c))));
+  addRow('QWERTYUIOP'.split('').map(c=> mk(c,'',typeChar(c))));
+  addRow('ASDFGHJKL'.split('').map(c=> mk(c,'',typeChar(c))), 4);
+  const z = 'ZXCVBNM'.split('').map(c=> mk(c,'',typeChar(c)));
+  z.push(mk('\u232B','fn',()=>{ sentence.pop(); renderSentence(); }));
+  addRow(z, 1);
+  KB_SYMBOLS.forEach((r,i)=> addRow(r.map(p=> mk(p[0],'sym',typeSym(p[1]))), i===2 ? 15 : 0));
+  addRow([mk('space','space',()=>{ sentence.push(SPACE_TOKEN); renderSentence(); })], 8);
+  grid.appendChild(wrap);
+}
+
+const SPACE_TOKEN = '\u2423'; // space bar tile: ends a typed word
+const LETTER_MARK = '\u200B'; // invisible tag that marks a token as an alphabet letter
+// Consecutive letters are read as one word (C A T -> "cat"); other tiles are read as normal words
+function sentenceToText(){
+  const parts = [];
+  let run = '';
+  sentence.forEach(tok=>{
+    if(tok === SPACE_TOKEN){ if(run){ parts.push(run); run=''; } return; }
+    if(tok.endsWith(LETTER_MARK)){ run += tok.replace(LETTER_MARK,'').toLowerCase(); }
+    else { if(run){ parts.push(run); run=''; } parts.push(tok); }
+  });
+  if(run) parts.push(run);
+  return parts.join(' ');
+}
 function renderSentence(){
   const strip = el('sentenceStrip');
   strip.innerHTML = '';
@@ -387,6 +646,13 @@ function renderSentence(){
   }
   sentence.forEach((word, i)=>{
     const s = document.createElement('span');
+    if(word === SPACE_TOKEN){
+      // space bar: just leave a gap, show no mark
+      s.style.cssText = 'display:inline-block;width:22px;height:34px;vertical-align:middle;cursor:pointer;';
+      s.onclick = ()=>{ sentence.splice(i,1); renderSentence(); };
+      strip.appendChild(s);
+      return;
+    }
     s.className = 'word';
     s.textContent = word;
     s.onclick = ()=>{ sentence.splice(i,1); renderSentence(); };
@@ -396,6 +662,63 @@ function renderSentence(){
 
 function closeModal(){ el('modalOverlay').classList.remove('show'); }
 
+
+// ---------- Full emoji set (generated in the browser from Unicode ranges) ----------
+let _emojiSets = null;
+const FLAG_CODES = 'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+function getEmojiSets(){
+  if(_emojiSets) return _emojiSets;
+  let isEmoji = ()=>true, isBase = ()=>false;
+  try{
+    const re1 = new RegExp('\\p{Emoji_Presentation}', 'u');
+    const re2 = new RegExp('\\p{Emoji_Modifier_Base}', 'u');
+    isEmoji = ch => re1.test(ch);
+    const NO_TONE = [0x1F46A,0x1F46B,0x1F46C,0x1F46D,0x1F46F,0x1F91D,0x1F93C];
+    isBase = ch => re2.test(ch) && NO_TONE.indexOf(ch.codePointAt(0)) === -1;
+  }catch(e){}
+  const seen = new Set();
+  function build(ranges, extras){
+    const out = [];
+    ranges.forEach(r=>{
+      for(let c=r[0]; c<=r[1]; c++){
+        const ch = String.fromCodePoint(c);
+        if(!seen.has(c) && isEmoji(ch)){ seen.add(c); out.push({e:ch, base:isBase(ch)}); }
+      }
+    });
+    (extras||[]).forEach(c=>{
+      const ch = String.fromCodePoint(c);
+      if(!seen.has(c)){ seen.add(c); out.push({e:ch+'\uFE0F', base:isBase(ch)}); }
+    });
+    return out;
+  }
+  const sets = {};
+  sets.smileys = build([[0x1F600,0x1F644],[0x1F910,0x1F915],[0x1F917,0x1F925],[0x1F927,0x1F92F],[0x1F970,0x1F976],[0x1F978,0x1F978],[0x1F97A,0x1F97A],[0x1F9D0,0x1F9D0]], [0x263A,0x2639]);
+  sets.people  = build([[0x1F645,0x1F647],[0x1F64B,0x1F64F],[0x1F466,0x1F487],[0x1F440,0x1F450],[0x1F90C,0x1F90C],[0x1F90F,0x1F90F],[0x1F918,0x1F91F],[0x1F926,0x1F926],[0x1F930,0x1F939],[0x1F9B4,0x1F9B9],[0x1F9CD,0x1F9CF],[0x1F9D1,0x1F9DF],[0x1F9E0,0x1F9E0],[0x1F4AA,0x1F4AA],[0x270A,0x270B],[0x1F6B6,0x1F6B6],[0x1F6C0,0x1F6C0],[0x1F6CC,0x1F6CC]], [0x261D,0x270C,0x270D]);
+  sets.food    = build([[0x1F345,0x1F37C],[0x1F37E,0x1F37F],[0x1F32D,0x1F32F],[0x1F950,0x1F96F],[0x1F9C0,0x1F9CB],[0x2615,0x2615]], [0x1F37D]);
+  sets.nature  = build([[0x1F400,0x1F43E],[0x1F648,0x1F64A],[0x1F980,0x1F9A2],[0x1F9A5,0x1F9AB],[0x1F9AD,0x1F9AE],[0x1F330,0x1F344],[0x1F490,0x1F490],[0x1F4AE,0x1F4AE],[0x1F300,0x1F320],[0x26C4,0x26C5],[0x26A1,0x26A1],[0x1F4A7,0x1F4A7],[0x1F525,0x1F525]], [0x2600,0x2601,0x2602,0x2603,0x2744,0x1F43F]);
+  sets.activities = build([[0x1F380,0x1F393],[0x1F3A0,0x1F3CA],[0x1F3CF,0x1F3D3],[0x1F3F8,0x1F3F9],[0x1F93A,0x1F93E],[0x1F945,0x1F94F],[0x1F9E9,0x1F9E9],[0x1F9F8,0x1F9F8],[0x26BD,0x26BE],[0x26F3,0x26F3]], [0x265F]);
+  sets.travel  = build([[0x1F680,0x1F6C5],[0x1F6D0,0x1F6D2],[0x1F6D5,0x1F6D7],[0x1F6F4,0x1F6FC],[0x1F3E0,0x1F3F0],[0x1F5FB,0x1F5FF],[0x26EA,0x26EA],[0x26F2,0x26F2],[0x26F5,0x26F5],[0x26FA,0x26FA],[0x26FD,0x26FD],[0x2693,0x2693],[0x1F9ED,0x1F9ED]], [0x2708]);
+  sets.objects = build([[0x1F451,0x1F465],[0x1F488,0x1F48E],[0x1F4A1,0x1F4A1],[0x1F4B0,0x1F4FC],[0x1F50A,0x1F52E],[0x1F9E2,0x1F9E8],[0x1F9EA,0x1F9F7],[0x1F9F9,0x1F9FF],[0x231A,0x231B],[0x23F0,0x23F3]], [0x260E,0x2709,0x270F,0x2702,0x2699,0x2696]);
+  sets.symbols = build([[0x1F493,0x1F49F],[0x1F4A2,0x1F4A6],[0x1F4A8,0x1F4AD],[0x1F4AF,0x1F4AF],[0x1F500,0x1F53D],[0x1F7E0,0x1F7EB],[0x1F90D,0x1F90E],[0x1F9E1,0x1F9E1],[0x1F5A4,0x1F5A4],[0x2B50,0x2B50],[0x2705,0x2705],[0x274C,0x274E],[0x2753,0x2755],[0x2757,0x2757],[0x2795,0x2797],[0x27B0,0x27B0],[0x27BF,0x27BF],[0x23E9,0x23EC],[0x267F,0x267F],[0x2B1B,0x2B1C],[0x25FD,0x25FE],[0x1F6AB,0x1F6AB]], [0x2764,0x2714,0x2716,0x2660,0x2663,0x2665,0x2666,0x26A0,0x2B06,0x2B07,0x27A1,0x2B05,0x2195,0x2194]);
+  sets.flags = FLAG_CODES.map(c=>({e: String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65), base:false}));
+  sets.flags.unshift({e:'\u{1F3C1}', base:false}, {e:'\u{1F6A9}', base:false}, {e:'\u{1F3F4}', base:false});
+  _emojiSets = sets;
+  return sets;
+}
+const EMOJI_CATS = [
+  ['recent','\u{1F552}','Recent'], ['smileys','\u{1F600}','Smileys'], ['people','\u{1F44B}','People'],
+  ['nature','\u{1F436}','Animals & nature'], ['food','\u{1F34E}','Food & drink'], ['activities','\u26BD','Activities'],
+  ['travel','\u{1F697}','Travel & places'], ['objects','\u{1F4A1}','Objects'], ['symbols','\u2764\uFE0F','Symbols'], ['flags','\u{1F3C1}','Flags']
+];
+const SKIN_TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
+let emojiTone = 0;
+function loadRecentEmoji(){ try{ return JSON.parse(storeGet('aac-recent-emoji') || '[]'); }catch(e){ return []; } }
+function pushRecentEmoji(e){
+  const list = loadRecentEmoji().filter(x=>x!==e);
+  list.unshift(e);
+  storeSet('aac-recent-emoji', JSON.stringify(list.slice(0,32)));
+}
+
 function openAddWordModal(){
   const box = el('modalBox');
   box.innerHTML = `
@@ -404,7 +727,9 @@ function openAddWordModal(){
     <input id="newWordLabel" type="text" placeholder="e.g. iPad">
     <label>Emoji or short icon text</label>
     <input id="newWordEmoji" type="text" placeholder="Tap an icon below or type one" maxlength="16">
-    <div id="emojiPicker" style="display:flex;flex-wrap:wrap;gap:2px;max-height:130px;overflow-y:auto;margin:6px 0;border:1px solid #ddd;border-radius:8px;padding:4px;"></div>
+    <div id="emojiCats" style="display:flex;gap:4px;margin:8px 0 4px;overflow-x:auto;padding-bottom:4px;"></div>
+    <div id="emojiTones" style="display:flex;align-items:center;gap:4px;margin:2px 0 4px;font-size:12px;color:#555;"></div>
+    <div id="emojiPicker" style="display:flex;flex-wrap:wrap;gap:4px;height:230px;overflow-y:auto;margin:4px 0;border:1px solid #ddd;border-radius:8px;padding:6px;align-content:flex-start;"></div>
     <label>Word type (for color coding)</label>
     <select id="newWordPos">
       <option value="noun">Noun (orange)</option>
@@ -421,16 +746,60 @@ function openAddWordModal(){
     </div>
   `;
   el('modalOverlay').classList.add('show');
-  const EMOJI_CHOICES = ['\u{1F600}','\u{1F604}','\u{1F60A}','\u{1F622}','\u{1F620}','\u{1F634}','\u{1F628}','\u{1F912}','\u{1F915}','\u{1F60D}','\u{1F929}','\u{1F60C}','\u{1F34E}','\u{1F34C}','\u{1F347}','\u{1F353}','\u{1F34A}','\u{1F349}','\u{1F955}','\u{1F33D}','\u{1F35E}','\u{1F9C0}','\u{1F95A}','\u{1F355}','\u{1F354}','\u{1F35F}','\u{1F35D}','\u{1F35A}','\u{1F36A}','\u{1F370}','\u{1F366}','\u{1F95B}','\u{1F9C3}','\u{1F964}','\u{1F4A7}','\u{2615}','\u{1F436}','\u{1F431}','\u{1F42D}','\u{1F430}','\u{1F43B}','\u{1F43C}','\u{1F981}','\u{1F42E}','\u{1F437}','\u{1F438}','\u{1F435}','\u{1F414}','\u{1F427}','\u{1F426}','\u{1F986}','\u{1F41F}','\u{1F422}','\u{1F41D}','\u{1F98B}','\u{1F418}','\u{1F992}','\u{1F998}','\u{1F428}','\u{1F411}','\u{1F434}','\u{1F697}','\u{1F68C}','\u{1F6B2}','\u{2708}\u{FE0F}','\u{1F682}','\u{1F680}','\u{1F3E0}','\u{1F3EB}','\u{1F3E5}','\u{1F6D2}','\u{1F333}','\u{1F31E}','\u{1F319}','\u{2B50}','\u{1F308}','\u{2614}','\u{2744}\u{FE0F}','\u{1F525}','\u{26BD}','\u{1F3C0}','\u{1F3BE}','\u{1F3A8}','\u{1F3B5}','\u{1F3A4}','\u{1F3AE}','\u{1F4F1}','\u{1F4BB}','\u{1F4FA}','\u{1F4DA}','\u{270F}\u{FE0F}','\u{2702}\u{FE0F}','\u{1F9E9}','\u{1F9F8}','\u{1F388}','\u{1F381}','\u{1F382}','\u{1F466}','\u{1F467}','\u{1F468}','\u{1F469}','\u{1F474}','\u{1F475}','\u{1F476}','\u{1F44B}','\u{1F44D}','\u{1F44F}','\u{1F64F}','\u{2764}\u{FE0F}','\u{1F91D}','\u{270B}','\u{1F440}','\u{1F442}','\u{1F443}','\u{1F444}','\u{1F9B7}','\u{1F9B6}','\u{1F590}\u{FE0F}','\u{1F6C1}','\u{1F6BF}','\u{1F6BD}','\u{1F9FC}','\u{1FAA5}','\u{1F6CF}\u{FE0F}','\u{1FA91}','\u{1F6AA}','\u{1F511}','\u{23F0}','\u{1F392}','\u{1F455}','\u{1F456}','\u{1F45F}','\u{1F9E6}','\u{1F9E2}','\u{1F9E4}','\u{1F9E5}'];
   const picker = el('emojiPicker');
-  EMOJI_CHOICES.forEach(em=>{
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = em;
-    b.style.cssText = 'font-size:24px;width:40px;height:40px;border:none;background:#f2f2f2;border-radius:8px;cursor:pointer;';
-    b.onclick = ()=>{ el('newWordEmoji').value = em; };
-    picker.appendChild(b);
+  const catBar = el('emojiCats');
+  const toneBar = el('emojiTones');
+  let activeCat = loadRecentEmoji().length ? 'recent' : 'smileys';
+
+  function emojiList(cat){
+    if(cat === 'recent') return loadRecentEmoji().map(e=>({e:e, base:false, raw:true}));
+    return getEmojiSets()[cat] || [];
+  }
+  function showCat(cat){
+    activeCat = cat;
+    Array.from(catBar.children).forEach(c=>{
+      const on = c.dataset.c === cat;
+      c.style.background = on ? '#2E3B55' : '#e8e8e8';
+    });
+    picker.innerHTML = '';
+    picker.scrollTop = 0;
+    const frag = document.createDocumentFragment();
+    emojiList(cat).forEach(item=>{
+      const em = (item.base && emojiTone > 0) ? item.e + SKIN_TONES[emojiTone] : item.e;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = em;
+      btn.style.cssText = 'font-size:28px;width:46px;height:46px;border:none;background:#f2f2f2;border-radius:8px;cursor:pointer;';
+      btn.onclick = ()=>{ el('newWordEmoji').value = em; pushRecentEmoji(em); };
+      frag.appendChild(btn);
+    });
+    picker.appendChild(frag);
+    if(!picker.children.length){
+      picker.innerHTML = '<span style="color:#888;font-size:14px;padding:6px;">Nothing here yet. Icons you choose will show up here.</span>';
+    }
+  }
+  EMOJI_CATS.forEach(cat=>{
+    const c = document.createElement('button');
+    c.type = 'button'; c.textContent = cat[1]; c.title = cat[2]; c.dataset.c = cat[0];
+    c.style.cssText = 'flex:0 0 auto;width:40px;height:40px;border:none;border-radius:10px;font-size:22px;cursor:pointer;';
+    c.onclick = ()=> showCat(cat[0]);
+    catBar.appendChild(c);
   });
+  const toneLabel = document.createElement('span'); toneLabel.textContent = 'Skin tone:';
+  toneBar.appendChild(toneLabel);
+  SKIN_TONES.forEach((t,i)=>{
+    const tb = document.createElement('button');
+    tb.type = 'button';
+    tb.textContent = i === 0 ? '\u{1F44B}' : '\u{1F44B}' + t;
+    tb.style.cssText = 'width:34px;height:34px;border:none;border-radius:8px;font-size:18px;cursor:pointer;background:' + (i===emojiTone ? '#F4B400' : '#e8e8e8') + ';';
+    tb.onclick = ()=>{
+      emojiTone = i;
+      Array.from(toneBar.querySelectorAll('button')).forEach((x,k)=>{ x.style.background = k===i ? '#F4B400' : '#e8e8e8'; });
+      showCat(activeCat);
+    };
+    toneBar.appendChild(tb);
+  });
+  showCat(activeCat);
   el('cancelAdd').onclick = closeModal;
   el('confirmAdd').onclick = ()=>{
     const label = el('newWordLabel').value.trim();
@@ -502,15 +871,16 @@ function switchStudent(name){
   currentStudent = name;
   el('studentLabel').textContent = 'Student: ' + name;
   customWords = loadCustomWords(name);
-  saveLastView();
   sentence = [];
   renderSentence();
+  renderTabs();
+  saveLastView();
   renderGrid();
 }
 
 function init(){
   const last = loadLastView();
-  if(last.tab && CORE_TABS[last.tab]) currentTab = last.tab;
+  if(last.tab) currentTab = last.tab;
   renderTabs();
   renderGrid();
   renderSentence();
@@ -519,19 +889,21 @@ function init(){
 
   el('studentSelect').onchange = e => switchStudent(e.target.value);
   el('newStudentBtn').onclick = openNewStudentModal;
-  el('speakBtn').onclick = ()=>{ if(sentence.length) speak(sentence.join(' ')); };
+  el('speakBtn').onclick = ()=>{ if(sentence.length) speak(sentenceToText()); };
   el('clearBtn').onclick = ()=>{ sentence = []; renderSentence(); };
   el('backspaceBtn').onclick = ()=>{ sentence.pop(); renderSentence(); };
   el('editModeBtn').onclick = ()=>{
     editMode = !editMode; removeMode = false;
     el('editModeBtn').classList.toggle('active', editMode);
     el('removeModeBtn').classList.remove('active');
+    renderTabs();
     renderGrid();
   };
   el('removeModeBtn').onclick = ()=>{
     removeMode = !removeMode; editMode = false;
     el('removeModeBtn').classList.toggle('active', removeMode);
     el('editModeBtn').classList.remove('active');
+    renderTabs();
     renderGrid();
   };
   el('modalOverlay').onclick = (e)=>{ if(e.target.id==='modalOverlay') closeModal(); };
@@ -563,6 +935,7 @@ Promise.race([restoreFromMirror(), new Promise(r=>setTimeout(r, 3000))]).then(()
       populateStudentSelect(currentStudent || loadLastView().student);
     } else if(currentStudent){
       customWords = loadCustomWords(currentStudent);
+      renderTabs();
       renderGrid();
     }
   }catch(e){ console.error(e); }
